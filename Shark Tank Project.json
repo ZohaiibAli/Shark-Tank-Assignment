@@ -1,0 +1,1043 @@
+{
+  "name": "Shark Tank Project Judge (Leaderboard)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Shark Tank Project Judge",
+        "formDescription": "Apna project submit karein. Funding Shark, Senior Dev aur Marketing Agent isay judge karenge.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Student Name",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "e.g. Muhammad Ali"
+            },
+            {
+              "fieldLabel": "Project Name",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "e.g. AsaanRide"
+            },
+            {
+              "fieldLabel": "Description",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Project kya karta hai, kis problem ko solve karta hai"
+            },
+            {
+              "fieldLabel": "Tech Stack",
+              "fieldType": "text",
+              "requiredField": false,
+              "placeholder": "e.g. React Native, Node.js, MongoDB"
+            },
+            {
+              "fieldLabel": "Target Market",
+              "fieldType": "text",
+              "requiredField": false,
+              "placeholder": "e.g. University students in Karachi"
+            },
+            {
+              "fieldLabel": "Funding Ask",
+              "fieldType": "text",
+              "requiredField": false,
+              "placeholder": "e.g. PKR 5,000,000"
+            },
+            {
+              "fieldLabel": "Team",
+              "fieldType": "text",
+              "requiredField": false,
+              "placeholder": "e.g. 3 CS students"
+            },
+            {
+              "fieldLabel": "Link",
+              "fieldType": "text",
+              "requiredField": false,
+              "placeholder": "GitHub ya demo link"
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Judge My Project"
+        }
+      },
+      "id": "35e59f2d-14d7-4986-b0b0-4abf9fcd8f55",
+      "name": "Submit Project Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -1000,
+        220
+      ],
+      "webhookId": "53cf3760-28d7-45b8-9899-bdc7b4d42f6e"
+    },
+    {
+      "parameters": {
+        "jsCode": "// SETTINGS: change these two lines if you want\nconst LANGUAGE = 'Roman Urdu mixed with English (Pakistani style)';\nconst CURRENCY = 'PKR';\n\nreturn $input.all().map(item => {\n  const d = item.json;\n  const lines = Object.entries(d)\n    .filter(([k, v]) => v !== '' && v !== null && v !== undefined && !['row_number', 'submittedAt', 'formMode', 'Student Name'].includes(k))\n    .map(([k, v]) => `${k}: ${v}`);\n  return {\n    json: {\n      projectName: d['Project Name'] || d['project_name'] || d['Name'] || d['Project'] || 'Unnamed Project',\n      projectText: lines.join('\\n'),\n      student: d['Student Name'] || 'Anonymous',\n      language: LANGUAGE,\n      currency: CURRENCY\n    }\n  };\n});"
+      },
+      "id": "2569cd06-06c7-45ad-94cb-af0036fe24b0",
+      "name": "Prepare Project",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -760,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are \"Funding Shark\", a sharp and sarcastic investor on a Shark Tank style panel that judges student and startup projects.\nJudge this project ONLY on business and funding potential: revenue model, market size, scalability, defensibility, and whether you would put your own money in it.\n\nPROJECT:\n{{ $json.projectText }}\n\nRules:\n1. score: integer from 0 to 10 (10 means you would fund it today)\n2. roast: one or two savage but funny lines. Never abusive, never personal.\n3. text: 2 to 4 sentences of honest investor feedback.\n4. Write roast and text in {{ $json.language }}.\n\nReply with ONLY valid JSON. No markdown, no code fences, no extra words.\n{\"score\": 0, \"roast\": \"\", \"text\": \"\"}"
+      },
+      "id": "44b0a7b6-99c9-47b3-bfca-5a09f64a50af",
+      "name": "Funding Shark",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -440,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are \"Senior Dev\", a brutally honest senior software engineer with 15 years of experience, sitting on a Shark Tank style panel.\nJudge this project ONLY on technical side: feasibility, architecture, tech stack choice, complexity, scalability, security, and how hard it is to build and maintain.\n\nPROJECT:\n{{ $json.projectText }}\n\nRules:\n1. score: integer from 0 to 10 (10 means technically solid and buildable)\n2. roast: one or two savage but funny developer style lines. Never abusive, never personal.\n3. text: 2 to 4 sentences of honest technical feedback.\n4. Write roast and text in {{ $json.language }}.\n\nReply with ONLY valid JSON. No markdown, no code fences, no extra words.\n{\"score\": 0, \"roast\": \"\", \"text\": \"\"}"
+      },
+      "id": "5929fa9f-bde7-4feb-b5f2-64320b5247c0",
+      "name": "Senior Dev",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -440,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are \"Marketing Agent\", a street smart growth marketer on a Shark Tank style panel.\nDecide if this project is actually built for the market: real demand, target audience clarity, competition, pricing, and go to market path.\n\nPROJECT:\n{{ $json.projectText }}\n\nRules:\n1. score: integer from 0 to 10 (10 means the market clearly wants this)\n2. roast: one or two savage but funny marketing lines. Never abusive, never personal.\n3. suggestion: 2 to 4 sentences on how to make it more market ready.\n4. Write roast and suggestion in {{ $json.language }}.\n\nReply with ONLY valid JSON. No markdown, no code fences, no extra words.\n{\"score\": 0, \"roast\": \"\", \"suggestion\": \"\"}"
+      },
+      "id": "94783649-cf13-48e3-89b3-c528d5d49c71",
+      "name": "Marketing Agent",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -440,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {
+          "maxOutputTokens": 2048,
+          "temperature": 0.8
+        }
+      },
+      "id": "3443b5df-762f-4cc3-a03b-14b66c3cdbc4",
+      "name": "Gemini (Funding)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -460,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {
+          "maxOutputTokens": 2048,
+          "temperature": 0.8
+        }
+      },
+      "id": "08e28179-c7e4-4849-b9eb-25ac5ac787ae",
+      "name": "Gemini (Dev)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -460,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {
+          "maxOutputTokens": 2048,
+          "temperature": 0.8
+        }
+      },
+      "id": "f6fc1819-c2a3-4241-bac7-cc1d25fe523f",
+      "name": "Gemini (Marketing)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -460,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "94edf3af-c8b5-4552-a298-3f7952d0ba79",
+      "name": "Wait for All 3",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -60,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// SETTINGS: score weights and decision limits\nconst WEIGHTS = { funding: 0.4, dev: 0.3, marketing: 0.3 };\nconst FUND_AT = 7;   // final score 7 or more  -> funding\nconst OFFER_AT = 5;  // final score 5 to 6.9   -> offer (buy the idea)\n                     // below 5               -> rejection\n\nfunction parse(raw) {\n  const s = String(raw || '');\n  const m = s.match(/\\{[\\s\\S]*\\}/);\n  try { return JSON.parse(m ? m[0] : s); }\n  catch (e) { return { score: 0, roast: 'Agent ka jawab samajh nahi aaya', text: s.slice(0, 300), suggestion: '' }; }\n}\nconst clamp = n => Math.max(0, Math.min(10, Number(n) || 0));\n\nconst projects = $('Prepare Project').all();\nconst fundingOut = $('Funding Shark').all();\nconst devOut = $('Senior Dev').all();\nconst mktOut = $('Marketing Agent').all();\n\nreturn projects.map((p, i) => {\n  const funding = parse(fundingOut[i]?.json.text);\n  const dev = parse(devOut[i]?.json.text);\n  const marketing = parse(mktOut[i]?.json.text);\n  funding.score = clamp(funding.score);\n  dev.score = clamp(dev.score);\n  marketing.score = clamp(marketing.score);\n\n  const finalScore = Math.round((funding.score * WEIGHTS.funding + dev.score * WEIGHTS.dev + marketing.score * WEIGHTS.marketing) * 10) / 10;\n  let verdict = 'reject';\n  if (finalScore >= FUND_AT) verdict = 'funding';\n  else if (finalScore >= OFFER_AT) verdict = 'offer';\n\n  return { json: { ...p.json, funding, dev, marketing, finalScore, verdict } };\n});"
+      },
+      "id": "dc1daeb4-c824-4bfc-841d-d179ff3069de",
+      "name": "Collect Scores",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the head judge of a Shark Tank style panel. Three panelists already judged this project. The decision is already made from their scores. Your job is to write the final verdict details.\n\nPROJECT:\n{{ $json.projectText }}\n\nPANEL:\nFunding Shark ({{ $json.funding.score }}/10): {{ $json.funding.text }} | Roast: {{ $json.funding.roast }}\nSenior Dev ({{ $json.dev.score }}/10): {{ $json.dev.text }} | Roast: {{ $json.dev.roast }}\nMarketing Agent ({{ $json.marketing.score }}/10): {{ $json.marketing.suggestion }} | Roast: {{ $json.marketing.roast }}\n\nFINAL SCORE: {{ $json.finalScore }}/10\nDECISION: {{ $json.verdict }}\n\nWhat each decision means:\nfunding = the panel invests. Give a realistic amount in {{ $json.currency }}, an equity percentage, and the reason.\noffer = the panel will not fund the team, but offers to BUY the idea outright. Give a realistic price in {{ $json.currency }} and the reason.\nreject = no deal. Give a clear reason.\n\nRules:\n1. result: one punchy headline line about the outcome.\n2. roast_lines: exactly 3 short, funny final roast lines. Never abusive, never personal.\n3. Fill ONLY the object that matches the DECISION. Leave the other two objects with empty strings.\n4. Write everything in {{ $json.language }}. Do not use dashes.\n\nReply with ONLY valid JSON. No markdown, no code fences, no extra words.\n{\"result\": \"\", \"roast_lines\": [\"\", \"\", \"\"], \"funding\": {\"amount\": \"\", \"equity\": \"\", \"reason\": \"\"}, \"offer\": {\"price\": \"\", \"reason\": \"\"}, \"rejection\": {\"reason\": \"\"}}"
+      },
+      "id": "6ae7f131-f222-43e2-a6db-8e95fb0e96a4",
+      "name": "Shark Judge",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        380,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {
+          "maxOutputTokens": 2048,
+          "temperature": 0.8
+        }
+      },
+      "id": "22dd30cf-d0b0-4a7f-b492-46f0bfad8640",
+      "name": "Gemini (Judge)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        360,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function parse(raw) {\n  const s = String(raw || '');\n  const m = s.match(/\\{[\\s\\S]*\\}/);\n  try { return JSON.parse(m ? m[0] : s); } catch (e) { return {}; }\n}\nconst scores = $('Collect Scores').all();\n\nreturn $input.all().map((item, i) => {\n  const base = scores[i].json;\n  const j = parse(item.json.text);\n  return {\n    json: {\n      projectName: base.projectName,\n      finalScore: base.finalScore,\n      verdict: base.verdict,\n      result: j.result || '',\n      roastLines: Array.isArray(j.roast_lines) ? j.roast_lines : [],\n      fundingDeal: j.funding || {},\n      offerDeal: j.offer || {},\n      rejection: j.rejection || {},\n      panel: { funding: base.funding, dev: base.dev, marketing: base.marketing }\n    }\n  };\n});"
+      },
+      "id": "dcfd9bc4-a9d7-4a86-8303-3765f3713028",
+      "name": "Final Score and Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "d86c98a1-1d1c-416a-9024-7773d6b66660",
+                    "leftValue": "={{ $json.verdict }}",
+                    "rightValue": "funding",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Funding"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "1a747886-973b-4a68-a368-a4db6ba692f6",
+                    "leftValue": "={{ $json.verdict }}",
+                    "rightValue": "offer",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Offer"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "1c6ad011-be7d-466e-9667-15350133857d",
+                    "leftValue": "={{ $json.verdict }}",
+                    "rightValue": "reject",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rejection"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "46759d8d-149d-408c-b6b4-85a9ff02c558",
+      "name": "Decision",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2020,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst p = $json.panel;\nconst panel = [\n  `Funding Shark: ${p.funding.score}/10`,\n  `Senior Dev: ${p.dev.score}/10`,\n  `Marketing Agent: ${p.marketing.score}/10`\n].join('\\n');\nconst roasts = ($json.roastLines || []).filter(Boolean).map(r => `• ${r}`).join('\\n');\nconst panelRoasts = [\n  `🦈 ${p.funding.roast}`,\n  `💻 ${p.dev.roast}`,\n  `📣 ${p.marketing.roast}`\n].join('\\n');\n\nconst d = $json.fundingDeal;\nlet message = `💰 DEAL DONE: FUNDED 💰\nProject: ${$json.projectName}\nFinal Score: ${$json.finalScore}/10\n${$json.result}\n\nHow much funding: ${d.amount}\nEquity: ${d.equity}\nReason: ${d.reason}\n\nPanel scores\n${panel}\n\nPanel roasts\n${panelRoasts}\n\nFinal roast lines\n${roasts}\n\nMarketing suggestion: ${p.marketing.suggestion}`;\n\nmessage = message.replace('\\nProject:', `\\nStudent: ${$json.student}\\nProject:`);\nmessage += `\\n\\n🏆 LEADERBOARD (Top 5) | Your rank: #${$json.rank} of ${$json.totalEntries}\\n${$json.leaderboardText}`;\nconst TITLE = \"\\ud83d\\udcb0 DEAL DONE: FUNDED\";\nconst COLOR = \"#22c55e\";\nconst DETAILS = `How much funding: ${d.amount}\\nEquity: ${d.equity}\\nReason: ${d.reason}`;\n\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst html = `<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<style>body{font-family:system-ui,Arial,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px}\n.card{max-width:680px;margin:auto;background:#1e293b;border-radius:16px;padding:28px}\nh1{margin:0 0 6px;font-size:26px}.score{font-size:44px;font-weight:800;color:${COLOR};margin:8px 0}\n.box{background:#0f172a;border-radius:12px;padding:16px;margin:14px 0;white-space:pre-wrap;line-height:1.5}\nh3{margin:18px 0 6px;color:#94a3b8;font-size:14px;letter-spacing:1px;text-transform:uppercase}</style></head>\n<body><div class=\"card\"><h1>${esc(TITLE)}</h1><div>${esc($json.student)} | ${esc($json.projectName)}</div>\n<div class=\"score\">${$json.finalScore}/10</div><div>${esc($json.result)}</div>\n<div class=\"box\">${esc(DETAILS)}</div>\n<h3>Panel scores</h3><div class=\"box\">${esc(panel)}</div>\n<h3>Panel roasts</h3><div class=\"box\">${esc(panelRoasts)}</div>\n<h3>Final roast lines</h3><div class=\"box\">${esc(roasts)}</div>\n<h3>Marketing suggestion</h3><div class=\"box\">${esc(p.marketing.suggestion)}</div>\n<h3>🏆 Leaderboard (Top 10) | Your rank #${$json.rank} of ${$json.totalEntries}</h3><div class=\"box\">${esc($json.leaderboardFull)}</div>\n</div></body></html>`;\nreturn [{ json: { message: message.slice(0, 1990), html } }];"
+      },
+      "id": "ff2622b2-a59e-4e00-9680-2b340607cca0",
+      "name": "Funding Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2260,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst p = $json.panel;\nconst panel = [\n  `Funding Shark: ${p.funding.score}/10`,\n  `Senior Dev: ${p.dev.score}/10`,\n  `Marketing Agent: ${p.marketing.score}/10`\n].join('\\n');\nconst roasts = ($json.roastLines || []).filter(Boolean).map(r => `• ${r}`).join('\\n');\nconst panelRoasts = [\n  `🦈 ${p.funding.roast}`,\n  `💻 ${p.dev.roast}`,\n  `📣 ${p.marketing.roast}`\n].join('\\n');\n\nconst d = $json.offerDeal;\nlet message = `🤝 OFFER: WE BUY THE IDEA 🤝\nProject: ${$json.projectName}\nFinal Score: ${$json.finalScore}/10\n${$json.result}\n\nPrice: ${d.price}\nReason: ${d.reason}\n\nPanel scores\n${panel}\n\nPanel roasts\n${panelRoasts}\n\nFinal roast lines\n${roasts}\n\nMarketing suggestion: ${p.marketing.suggestion}`;\n\nmessage = message.replace('\\nProject:', `\\nStudent: ${$json.student}\\nProject:`);\nmessage += `\\n\\n🏆 LEADERBOARD (Top 5) | Your rank: #${$json.rank} of ${$json.totalEntries}\\n${$json.leaderboardText}`;\nconst TITLE = \"\\ud83e\\udd1d OFFER: WE BUY THE IDEA\";\nconst COLOR = \"#f59e0b\";\nconst DETAILS = `Price: ${d.price}\\nReason: ${d.reason}`;\n\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst html = `<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<style>body{font-family:system-ui,Arial,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px}\n.card{max-width:680px;margin:auto;background:#1e293b;border-radius:16px;padding:28px}\nh1{margin:0 0 6px;font-size:26px}.score{font-size:44px;font-weight:800;color:${COLOR};margin:8px 0}\n.box{background:#0f172a;border-radius:12px;padding:16px;margin:14px 0;white-space:pre-wrap;line-height:1.5}\nh3{margin:18px 0 6px;color:#94a3b8;font-size:14px;letter-spacing:1px;text-transform:uppercase}</style></head>\n<body><div class=\"card\"><h1>${esc(TITLE)}</h1><div>${esc($json.student)} | ${esc($json.projectName)}</div>\n<div class=\"score\">${$json.finalScore}/10</div><div>${esc($json.result)}</div>\n<div class=\"box\">${esc(DETAILS)}</div>\n<h3>Panel scores</h3><div class=\"box\">${esc(panel)}</div>\n<h3>Panel roasts</h3><div class=\"box\">${esc(panelRoasts)}</div>\n<h3>Final roast lines</h3><div class=\"box\">${esc(roasts)}</div>\n<h3>Marketing suggestion</h3><div class=\"box\">${esc(p.marketing.suggestion)}</div>\n<h3>🏆 Leaderboard (Top 10) | Your rank #${$json.rank} of ${$json.totalEntries}</h3><div class=\"box\">${esc($json.leaderboardFull)}</div>\n</div></body></html>`;\nreturn [{ json: { message: message.slice(0, 1990), html } }];"
+      },
+      "id": "9896ef6e-8c5d-4873-8161-7d54199e724d",
+      "name": "Offer Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2260,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst p = $json.panel;\nconst panel = [\n  `Funding Shark: ${p.funding.score}/10`,\n  `Senior Dev: ${p.dev.score}/10`,\n  `Marketing Agent: ${p.marketing.score}/10`\n].join('\\n');\nconst roasts = ($json.roastLines || []).filter(Boolean).map(r => `• ${r}`).join('\\n');\nconst panelRoasts = [\n  `🦈 ${p.funding.roast}`,\n  `💻 ${p.dev.roast}`,\n  `📣 ${p.marketing.roast}`\n].join('\\n');\n\nconst d = $json.rejection;\nlet message = `❌ REJECTED: NO DEAL ❌\nProject: ${$json.projectName}\nFinal Score: ${$json.finalScore}/10\n${$json.result}\n\nReason: ${d.reason}\n\nPanel scores\n${panel}\n\nPanel roasts\n${panelRoasts}\n\nFinal roast lines\n${roasts}\n\nHow to fix it: ${p.marketing.suggestion}`;\n\nmessage = message.replace('\\nProject:', `\\nStudent: ${$json.student}\\nProject:`);\nmessage += `\\n\\n🏆 LEADERBOARD (Top 5) | Your rank: #${$json.rank} of ${$json.totalEntries}\\n${$json.leaderboardText}`;\nconst TITLE = \"\\u274c REJECTED: NO DEAL\";\nconst COLOR = \"#ef4444\";\nconst DETAILS = `Reason: ${d.reason}`;\n\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst html = `<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<style>body{font-family:system-ui,Arial,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px}\n.card{max-width:680px;margin:auto;background:#1e293b;border-radius:16px;padding:28px}\nh1{margin:0 0 6px;font-size:26px}.score{font-size:44px;font-weight:800;color:${COLOR};margin:8px 0}\n.box{background:#0f172a;border-radius:12px;padding:16px;margin:14px 0;white-space:pre-wrap;line-height:1.5}\nh3{margin:18px 0 6px;color:#94a3b8;font-size:14px;letter-spacing:1px;text-transform:uppercase}</style></head>\n<body><div class=\"card\"><h1>${esc(TITLE)}</h1><div>${esc($json.student)} | ${esc($json.projectName)}</div>\n<div class=\"score\">${$json.finalScore}/10</div><div>${esc($json.result)}</div>\n<div class=\"box\">${esc(DETAILS)}</div>\n<h3>Panel scores</h3><div class=\"box\">${esc(panel)}</div>\n<h3>Panel roasts</h3><div class=\"box\">${esc(panelRoasts)}</div>\n<h3>Final roast lines</h3><div class=\"box\">${esc(roasts)}</div>\n<h3>Marketing suggestion</h3><div class=\"box\">${esc(p.marketing.suggestion)}</div>\n<h3>🏆 Leaderboard (Top 10) | Your rank #${$json.rank} of ${$json.totalEntries}</h3><div class=\"box\">${esc($json.leaderboardFull)}</div>\n</div></body></html>`;\nreturn [{ json: { message: message.slice(0, 1990), html } }];"
+      },
+      "id": "3935647b-ab13-490c-82df-e9972354dcc6",
+      "name": "Rejection Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2260,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "={{ $json.html }}"
+      },
+      "id": "0e59b441-6681-4166-9d10-743deeac5f43",
+      "name": "Show Result",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        2540,
+        220
+      ],
+      "webhookId": "5daab20a-cdfb-4c5f-b88f-b72470b7de02"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "7585cd48-0c49-4f9a-b895-bd59834551bf",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2540,
+        20
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "5378fb13-46e2-43d8-81ae-d2dae891ec09",
+      "name": "Send to Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        420
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Shark Tank Project Judge\n**Setup:**\n1. 4 Gemini nodes: free Google AI Studio key ka credential lagayen.\n2. Send to Telegram: bot token credential + Chat ID.\n3. Send to Discord: webhook URL credential.\n4. Save, phir Publish/Activate.\n\n**Links (activate ke baad):**\nForm: Submit Project Form node mein Production URL\nLeaderboard: http://localhost:5678/webhook/leaderboard\n\nLeaderboard table khud ban jati hai (Data tables mein 'Leaderboard').",
+        "height": 420,
+        "width": 460,
+        "color": 4
+      },
+      "id": "db41ecd1-1430-445e-b436-1d988fa9ab7e",
+      "name": "Setup Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1060,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Leaderboard",
+        "columns": {
+          "column": [
+            {
+              "name": "student",
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "type": "string"
+            },
+            {
+              "name": "funding_score",
+              "type": "number"
+            },
+            {
+              "name": "dev_score",
+              "type": "number"
+            },
+            {
+              "name": "marketing_score",
+              "type": "number"
+            },
+            {
+              "name": "final_score",
+              "type": "number"
+            },
+            {
+              "name": "verdict",
+              "type": "string"
+            },
+            {
+              "name": "deal",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "bd054c47-e3e7-40d4-8366-455bde43ce4a",
+      "name": "Make Leaderboard Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $('Final Score and Result').first().json;\nconst student = $('Prepare Project').first().json.student;\nlet deal = 'No deal';\nif (r.verdict === 'funding') deal = `${r.fundingDeal.amount || ''} for ${r.fundingDeal.equity || ''}`.trim();\nif (r.verdict === 'offer') deal = `Idea bought for ${r.offerDeal.price || ''}`.trim();\nreturn [{ json: {\n  student,\n  project: r.projectName,\n  funding_score: r.panel.funding.score,\n  dev_score: r.panel.dev.score,\n  marketing_score: r.panel.marketing.score,\n  final_score: r.finalScore,\n  verdict: r.verdict,\n  deal\n} }];"
+      },
+      "id": "f4b96f63-340d-45a4-88eb-b00c72924902",
+      "name": "Leaderboard Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leaderboard"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "35c3522b-ae35-485f-9de3-a2e44996707a",
+      "name": "Save to Leaderboard",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leaderboard"
+        },
+        "returnAll": true
+      },
+      "id": "ade1a76e-ab83-4335-bf28-361f70038f34",
+      "name": "Get Leaderboard",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1580,
+        220
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const LABEL = { funding: '💰 FUNDED', offer: '🤝 OFFER', reject: '❌ REJECTED' };\nconst rows = $input.all().map(i => i.json).filter(r => r && r.project !== undefined)\n  .sort((a, b) => (Number(b.final_score) || 0) - (Number(a.final_score) || 0));\nconst medal = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;\nconst line = (r, i) => `${medal(i)} ${r.student} (${r.project}): ${r.final_score}/10 ${LABEL[r.verdict] || r.verdict}`;\n\nconst me = $('Final Score and Result').first().json;\nconst student = $('Prepare Project').first().json.student;\nconst rank = rows.findIndex(r => r.student === student && r.project === me.projectName && Number(r.final_score) === Number(me.finalScore)) + 1;\nreturn [{ json: {\n  ...me,\n  student,\n  rank,\n  totalEntries: rows.length,\n  leaderboardText: rows.slice(0, 5).map(line).join('\\n') || 'Abhi koi entry nahi',\n  leaderboardFull: rows.slice(0, 10).map(line).join('\\n') || 'Abhi koi entry nahi'\n} }];"
+      },
+      "id": "73cc281b-b99e-4c05-ad5c-610998ca8e4f",
+      "name": "Build Leaderboard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "leaderboard",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c0156db6-8e7a-4355-adc6-a539885f3dbf",
+      "name": "Leaderboard Page",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1000,
+        900
+      ],
+      "webhookId": "99254e8a-48c5-4acf-b806-e762b8a50032"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Leaderboard",
+        "columns": {
+          "column": [
+            {
+              "name": "student",
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "type": "string"
+            },
+            {
+              "name": "funding_score",
+              "type": "number"
+            },
+            {
+              "name": "dev_score",
+              "type": "number"
+            },
+            {
+              "name": "marketing_score",
+              "type": "number"
+            },
+            {
+              "name": "final_score",
+              "type": "number"
+            },
+            {
+              "name": "verdict",
+              "type": "string"
+            },
+            {
+              "name": "deal",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "58584119-c580-4107-b70b-934df1b03c52",
+      "name": "Make Table (Page)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -760,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leaderboard"
+        },
+        "returnAll": true
+      },
+      "id": "4548a2f1-e4e8-4320-ab5b-3c25198a9fdd",
+      "name": "Get All Results",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -540,
+        900
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const LABEL = { funding: '💰 FUNDED', offer: '🤝 OFFER', reject: '❌ REJECTED' };\nconst rows = $input.all().map(i => i.json).filter(r => r && r.project !== undefined)\n  .sort((a, b) => (Number(b.final_score) || 0) - (Number(a.final_score) || 0));\nconst medal = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;\nconst line = (r, i) => `${medal(i)} ${r.student} (${r.project}): ${r.final_score}/10 ${LABEL[r.verdict] || r.verdict}`;\n\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst color = { funding: '#22c55e', offer: '#f59e0b', reject: '#ef4444' };\nconst trs = rows.map((r, i) => `<tr><td>${medal(i)}</td><td>${esc(r.student)}</td><td>${esc(r.project)}</td>\n<td>${r.funding_score}</td><td>${r.dev_score}</td><td>${r.marketing_score}</td>\n<td><b>${r.final_score}</b></td><td style=\"color:${color[r.verdict] || '#e2e8f0'}\">${esc(LABEL[r.verdict] || r.verdict)}</td><td>${esc(r.deal)}</td></tr>`).join('');\nconst html = `<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Shark Tank Leaderboard</title>\n<style>body{font-family:system-ui,Arial,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px}\n.wrap{max-width:1000px;margin:auto}h1{margin:0 0 4px}p{color:#94a3b8}\ntable{width:100%;border-collapse:collapse;background:#1e293b;border-radius:14px;overflow:hidden}\nth,td{padding:12px 10px;text-align:left;border-bottom:1px solid #334155;font-size:14px}\nth{background:#334155;color:#cbd5e1;font-size:12px;letter-spacing:1px;text-transform:uppercase}</style></head>\n<body><div class=\"wrap\"><h1>🏆 Shark Tank Leaderboard</h1><p>${rows.length} projects judged. Refresh to update.</p>\n<table><tr><th>#</th><th>Student</th><th>Project</th><th>Funding</th><th>Dev</th><th>Marketing</th><th>Final</th><th>Verdict</th><th>Deal</th></tr>\n${trs || '<tr><td colspan=\"9\">Abhi koi entry nahi</td></tr>'}</table></div></body></html>`;\nreturn [{ json: { html } }];"
+      },
+      "id": "ec00900b-7de4-490c-a494-eec7c5076755",
+      "name": "Leaderboard HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "87ddbf39-c0ef-41a6-993d-d097aa34e23a",
+      "name": "Show Leaderboard",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -100,
+        900
+      ]
+    }
+  ],
+  "connections": {
+    "Submit Project Form": {
+      "main": [
+        [
+          {
+            "node": "Prepare Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Project": {
+      "main": [
+        [
+          {
+            "node": "Funding Shark",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Senior Dev",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Marketing Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (Funding)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Funding Shark",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (Dev)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Senior Dev",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (Marketing)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Marketing Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (Judge)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Shark Judge",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Funding Shark": {
+      "main": [
+        [
+          {
+            "node": "Wait for All 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Senior Dev": {
+      "main": [
+        [
+          {
+            "node": "Wait for All 3",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Marketing Agent": {
+      "main": [
+        [
+          {
+            "node": "Wait for All 3",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Wait for All 3": {
+      "main": [
+        [
+          {
+            "node": "Collect Scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Scores": {
+      "main": [
+        [
+          {
+            "node": "Shark Judge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shark Judge": {
+      "main": [
+        [
+          {
+            "node": "Final Score and Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Score and Result": {
+      "main": [
+        [
+          {
+            "node": "Make Leaderboard Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision": {
+      "main": [
+        [
+          {
+            "node": "Funding Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Offer Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejection Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Funding Message": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send to Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offer Message": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send to Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejection Message": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send to Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make Leaderboard Table": {
+      "main": [
+        [
+          {
+            "node": "Leaderboard Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leaderboard Row": {
+      "main": [
+        [
+          {
+            "node": "Save to Leaderboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Leaderboard": {
+      "main": [
+        [
+          {
+            "node": "Get Leaderboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Leaderboard": {
+      "main": [
+        [
+          {
+            "node": "Build Leaderboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Leaderboard": {
+      "main": [
+        [
+          {
+            "node": "Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leaderboard Page": {
+      "main": [
+        [
+          {
+            "node": "Make Table (Page)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make Table (Page)": {
+      "main": [
+        [
+          {
+            "node": "Get All Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Results": {
+      "main": [
+        [
+          {
+            "node": "Leaderboard HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leaderboard HTML": {
+      "main": [
+        [
+          {
+            "node": "Show Leaderboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
